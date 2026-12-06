@@ -1,0 +1,265 @@
+# ==============================================================================
+# Parte 2 (Miércoles 9 de diciembre) — Despliegue en Kubernetes (Docker Desktop)
+# Proyecto: Sanabase — Sistema para la gestión de un consultorio médico
+# ==============================================================================
+# Recursos incluidos en este manifiesto:
+#   - Namespace:    practica
+#   - Service:      mdb (ClusterIP :27017)
+#   - StatefulSet:  mdb (imagen sanabase-mongo:latest + PVC 1Gi en /data/db)
+#   - Deployment:   sanabase-rest (2 réplicas para alta disponibilidad)
+#   - Service:      sanabase-rest (ClusterIP :8000 -> balancea entre las 2 réplicas)
+#   - Deployment:   sanabase-graphql (2 réplicas para alta disponibilidad)
+#   - Service:      sanabase-graphql (ClusterIP :8001 -> balancea entre las 2 réplicas)
+#
+# Comandos de despliegue en Kubernetes local de Docker Desktop:
+#   kubectl config use-context docker-desktop
+#   kubectl apply -f k8s/sanabase-k8s.yaml
+#   kubectl -n practica get pods,svc,deployments,statefulsets,pvc
+#
+# Exposición local para pruebas en Postman:
+#   kubectl -n practica port-forward svc/sanabase-rest 8080:8000
+#   kubectl -n practica port-forward svc/sanabase-graphql 8081:8001
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: practica
+  labels:
+    app.kubernetes.io/part-of: sanabase
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mdb
+  namespace: practica
+  labels:
+    app: mdb
+spec:
+  selector:
+    app: mdb
+  ports:
+    - name: mongodb
+      port: 27017
+      targetPort: 27017
+  type: ClusterIP
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mdb
+  namespace: practica
+  labels:
+    app: mdb
+spec:
+  serviceName: mdb
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mdb
+  template:
+    metadata:
+      labels:
+        app: mdb
+    spec:
+      containers:
+        - name: mdb
+          image: sanabase-mongo:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 27017
+              name: mongodb
+          env:
+            - name: MONGO_INITDB_DATABASE
+              value: sanabase
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          volumeMounts:
+            - name: mongo-storage
+              mountPath: /data/db
+          readinessProbe:
+            exec:
+              command:
+                - mongosh
+                - --quiet
+                - --eval
+                - db.adminCommand('ping').ok
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command:
+                - mongosh
+                - --quiet
+                - --eval
+                - db.adminCommand('ping').ok
+            initialDelaySeconds: 20
+            periodSeconds: 15
+  volumeClaimTemplates:
+    - metadata:
+        name: mongo-storage
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sanabase-rest
+  namespace: practica
+  labels:
+    app: sanabase-rest
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sanabase-rest
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: sanabase-rest
+    spec:
+      containers:
+        - name: sanabase-rest
+          image: sanabase-rest:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: MONGO_URI
+              value: mongodb://mdb:27017
+            - name: MONGO_DB
+              value: sanabase
+            - name: REQUIRE_AUTH
+              value: "false"
+            - name: JWT_SECRET
+              value: sanabase-k8s-secret
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "300m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sanabase-rest
+  namespace: practica
+  labels:
+    app: sanabase-rest
+spec:
+  selector:
+    app: sanabase-rest
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sanabase-graphql
+  namespace: practica
+  labels:
+    app: sanabase-graphql
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sanabase-graphql
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: sanabase-graphql
+    spec:
+      containers:
+        - name: sanabase-graphql
+          image: sanabase-graphql:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8001
+              name: http
+          env:
+            - name: MONGO_URI
+              value: mongodb://mdb:27017
+            - name: MONGO_DB
+              value: sanabase
+            - name: REQUIRE_AUTH
+              value: "false"
+            - name: JWT_SECRET
+              value: sanabase-k8s-secret
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "300m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 15
+            periodSeconds: 20
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sanabase-graphql
+  namespace: practica
+  labels:
+    app: sanabase-graphql
+spec:
+  selector:
+    app: sanabase-graphql
+  ports:
+    - name: http
+      port: 8001
+      targetPort: 8001
+  type: ClusterIP

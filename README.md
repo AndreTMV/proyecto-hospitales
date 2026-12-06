@@ -1,6 +1,6 @@
-# Sanabase — Parte 1: Contenedores Docker de CRUD en REST, GraphQL y MongoDB
+# Sanabase — Trabajo de Demostración Práctica (REST, GraphQL, MongoDB, Docker y Kubernetes)
 
-> **Trabajo de demostración práctica — Parte 1 (Sábado 5 de diciembre):** Construir el proceso de despliegue mediante imágenes para crear contenedores de un CRUD en arquitecturas **REST** y **GraphQL**, conectados a una base de datos no relacional **MongoDB** con datos iniciales y persistencia, listo para probar en **Docker Desktop** y **Postman**.
+> **Objetivo general:** Construir el proceso de despliegue mediante imágenes para crear contenedores de un CRUD en arquitecturas **REST** y **GraphQL**, conectados a una base de datos no relacional **MongoDB** con datos iniciales y persistencia, y generar las condiciones de infraestructura de **alta disponibilidad en Kubernetes** (Docker Desktop).
 
 ---
 
@@ -40,9 +40,13 @@ Para resolverlo, el proyecto implementa los módulos principales del consultorio
 
 ## Estructura de archivos del repositorio
 
+El repositorio está organizado para cumplir de forma ordenada con las **dos etapas** de la demostración práctica:
+
 ```text
 proyecto-hospitales/
-├── README.md                                              # Documentación del proyecto e instrucciones de prueba
+├── README.md                                              # Documentación completa (Parte 1 y Parte 2)
+│
+├── ── PARTE 1 (Sábado 5 de diciembre: Docker, REST, GraphQL, MongoDB y Postman) ──
 ├── docker-compose.yml                                     # Orquestación local de los 3 contenedores en red
 ├── mongodb/
 │   ├── Dockerfile                                         # Imagen personalizada de MongoDB 7 con volumen /data/db
@@ -67,13 +71,19 @@ proyecto-hospitales/
 │       ├── service.py                                     # Misma lógica de negocio y CRUD sobre MongoDB
 │       ├── schema.py                                      # Tipos, Inputs, Queries y Mutations GraphQL
 │       └── main.py                                        # Servidor FastAPI + endpoint /graphql
-└── postman/
-    └── Sanabase_CRUD_REST_GraphQL.postman_collection.json # Colección lista para probar REST y GraphQL en Postman
+├── postman/
+│   └── Sanabase_CRUD_REST_GraphQL.postman_collection.json # Colección lista para probar REST y GraphQL en Postman
+│
+└── ── PARTE 2 (Miércoles 9 de diciembre: Alta Disponibilidad en Kubernetes) ──
+    └── k8s/
+        └── sanabase-k8s.yaml                              # Namespace practica, StatefulSet mdb + PVC, Deployments (2 réplicas) y Services
 ```
 
 ---
 
-## Arquitectura y comparación REST vs GraphQL
+# Parte 1 (Sábado 5 de diciembre) — REST, GraphQL, MongoDB y Docker Desktop
+
+## 1.1 Arquitectura y comparación REST vs GraphQL
 
 ```text
                      +------------------------------------+
@@ -110,7 +120,7 @@ Implementar exactamente el mismo CRUD en ambos contenedores permite comparar las
 
 ---
 
-## Instrucciones para probar localmente en Docker Desktop
+## 1.2 Instrucciones para ejecutar localmente en Docker Desktop
 
 ### Requisitos previos
 - **Docker Desktop** instalado y en ejecución.
@@ -195,7 +205,7 @@ Implementar exactamente el mismo CRUD en ambos contenedores permite comparar las
 
 ---
 
-## Pruebas en Postman (REST y GraphQL)
+## 1.3 Pruebas en Postman (REST y GraphQL)
 
 ### Importar la colección incluida
 1. Abre **Postman** -> botón **Import**.
@@ -271,3 +281,97 @@ query {
   }
 }
 ```
+
+---
+
+# Parte 2 (Miércoles 9 de diciembre) — Alta Disponibilidad en Kubernetes (Docker Desktop)
+
+El archivo [`k8s/sanabase-k8s.yaml`](k8s/sanabase-k8s.yaml) define toda la infraestructura para desplegar **Sanabase** en el clúster local de **Kubernetes incluido en Docker Desktop**, garantizando **alta disponibilidad con 2 réplicas por Deployment** y **persistencia mediante `StatefulSet` + `PersistentVolumeClaim (PVC)`**.
+
+## 2.1 Recursos incluidos en `k8s/sanabase-k8s.yaml`
+
+| Recurso | Tipo (`kind`) | Namespace | Réplicas / Detalle |
+| :--- | :--- | :---: | :--- |
+| `practica` | `Namespace` | — | Aísla todos los recursos del proyecto. |
+| `mdb` | `StatefulSet` | `practica` | `1` pod con imagen `sanabase-mongo:latest` y **PVC de `1Gi`** montado en `/data/db`. |
+| `mdb` | `Service` (`ClusterIP`) | `practica` | Expone el puerto `27017` internamente (`mongodb://mdb:27017`). |
+| `sanabase-rest` | `Deployment` | `practica` | **`2` réplicas** con imagen `sanabase-rest:latest`, estrategia `RollingUpdate`, `readinessProbe` y `livenessProbe`. |
+| `sanabase-rest` | `Service` (`ClusterIP`) | `practica` | Puerto `8000`, balancea peticiones entre las 2 réplicas REST. |
+| `sanabase-graphql` | `Deployment` | `practica` | **`2` réplicas** con imagen `sanabase-graphql:latest`, estrategia `RollingUpdate`, `readinessProbe` y `livenessProbe`. |
+| `sanabase-graphql` | `Service` (`ClusterIP`) | `practica` | Puerto `8001`, balancea peticiones entre las 2 réplicas GraphQL. |
+
+---
+
+## 2.2 Instrucciones para desplegar y probar en Kubernetes (Docker Desktop)
+
+### 1. Habilitar Kubernetes en Docker Desktop y seleccionar el contexto local
+1. Abre **Docker Desktop** -> **Settings (Configuración)** -> **Kubernetes** -> marca **Enable Kubernetes** -> **Apply & Restart**.
+2. Selecciona el contexto `docker-desktop` en tu terminal:
+   ```bash
+   kubectl config use-context docker-desktop
+   kubectl get nodes
+   ```
+
+### 2. Asegurar que las 3 imágenes locales estén construidas en Docker Desktop
+*(El nodo de Kubernetes en Docker Desktop comparte el almacenamiento local de imágenes Docker; el manifiesto usa `imagePullPolicy: IfNotPresent`.)*
+```bash
+docker build -t sanabase-mongo:latest ./mongodb
+docker build -t sanabase-rest:latest ./rest-api
+docker build -t sanabase-graphql:latest ./graphql-api
+```
+
+### 3. Aplicar el manifiesto de Kubernetes
+```bash
+kubectl apply -f k8s/sanabase-k8s.yaml
+```
+
+### 4. Verificar Pods, Réplicas (2 por Deployment), Services y PVC
+```bash
+kubectl -n practica get pods,deployments,statefulsets,svc,pvc
+```
+Debes observar:
+- `pod/mdb-0` (`1/1 Running`) con su `PVC` `mongo-storage-mdb-0` en estado `Bound`.
+- **2 pods** de `sanabase-rest-*` (`2/2` en `deployment.apps/sanabase-rest`).
+- **2 pods** de `sanabase-graphql-*` (`2/2` en `deployment.apps/sanabase-graphql`).
+- Los 3 servicios: `svc/mdb`, `svc/sanabase-rest` y `svc/sanabase-graphql`.
+
+### 5. Exponer los servicios localmente con `port-forward` para probar en Postman
+Abre **dos terminales** (una por cada servicio):
+
+**Terminal 1 — API REST (`http://localhost:8080`):**
+```bash
+kubectl -n practica port-forward svc/sanabase-rest 8080:8000
+```
+
+**Terminal 2 — API GraphQL (`http://localhost:8081/graphql`):**
+```bash
+kubectl -n practica port-forward svc/sanabase-graphql 8081:8001
+```
+
+### 6. Probar las APIs en Postman contra Kubernetes
+En la colección de Postman importada, actualiza temporalmente las variables de colección:
+- `rest_url`: `http://localhost:8080`
+- `graphql_url`: `http://localhost:8081/graphql`
+
+Ejecuta las peticiones CRUD de **REST** y **GraphQL**. Además, puedes comprobar el **balanceo y la alta disponibilidad**:
+1. Haz varias peticiones a `GET http://localhost:8080/health` o `GET http://localhost:8081/health` y observa el campo `"instancia"`, que muestra el nombre del pod que atendió la solicitud.
+2. Simula la caída de una réplica eliminando uno de los pods:
+   ```bash
+   kubectl -n practica delete pod <nombre-de-un-pod-sanabase-rest>
+   kubectl -n practica get pods -w
+   ```
+   Verás que el servicio **no pierde disponibilidad** (la segunda réplica sigue respondiendo) y Kubernetes recrea automáticamente el pod faltante para mantener las 2 réplicas activas.
+
+### 7. Limpiar el despliegue en Kubernetes (opcional)
+```bash
+kubectl delete -f k8s/sanabase-k8s.yaml
+```
+
+---
+
+## Conclusiones del equipo
+
+1. **Comparación práctica entre REST y GraphQL:** Desarrollar exactamente el mismo CRUD de **Sanabase** (pacientes, citas, consultas, turnos, pagos y usuarios) en ambas arquitecturas sobre una base de datos compartida evidenció las fortalezas de cada enfoque. **REST** resultó directo, fácil de depurar gracias a los verbos y códigos HTTP estándar y a su documentación automática con OpenAPI/Swagger, mientras que **GraphQL** demostró ser muy eficiente cuando el cliente necesita consultar datos relacionados (por ejemplo, una cita o un pago junto con los datos del paciente) en una sola petición y seleccionando únicamente los campos requeridos, evitando transferencias innecesarias (*over-fetching*) y múltiples llamadas (*under-fetching*).
+2. **Contenerización y reproducibilidad con Docker:** Empaquetar la API REST, la API GraphQL y MongoDB en contenedores independientes con sus propios `Dockerfile`, conectados mediante una red dedicada (`sanabase-net`) y respaldados por un volumen persistente (`/data/db`), eliminó los problemas típicos de configuración local entre equipos ("en mi máquina sí funciona"). Además, inicializar MongoDB con `init-mongo.js` garantizó que cualquier integrante o evaluador disponga de colecciones, índices y datos iniciales listos desde el primer arranque.
+3. **Alta disponibilidad y resiliencia con Kubernetes:** Llevar las mismas imágenes construidas en la Parte 1 al clúster local de Kubernetes en Docker Desktop nos permitió comprender la diferencia entre simplemente ejecutar contenedores y orquestarlos para producción. Configurar **2 réplicas por Deployment** (`sanabase-rest` y `sanabase-graphql`), sondas de salud (`readinessProbe` y `livenessProbe`), `Services` internos para descubrimiento DNS (`mdb:27017`) y un `StatefulSet` con `PersistentVolumeClaim (PVC)` para MongoDB garantizó tanto la tolerancia a fallos con autorrecuperación automática de pods como la persistencia segura de los datos clínicos de Sanabase.
+4. **Visión integral de arquitectura de software:** Mantener las reglas de negocio centralizadas y desacopladas de la capa de transporte permitió que REST y GraphQL se comportaran de forma consistente ante validaciones críticas del consultorio (turnos activos, montos mayores a cero, conflictos de horario y cifrado `scrypt`), dejando una base sólida, escalable y fácil de evolucionar en futuras versiones del sistema.
