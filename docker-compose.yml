@@ -1,0 +1,71 @@
+services:
+  mdb:
+    build:
+      context: ./mongodb
+      dockerfile: Dockerfile
+    image: sanabase-mongo:latest
+    container_name: sanabase-mdb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: sanabase
+    ports:
+      - "27017:27017"
+    volumes:
+      - sanabase_mongo_data:/data/db
+    networks:
+      - sanabase-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  sanabase-rest:
+    build:
+      context: ./rest-api
+      dockerfile: Dockerfile
+    image: sanabase-rest:latest
+    container_name: sanabase-rest
+    restart: unless-stopped
+    depends_on:
+      mdb:
+        condition: service_healthy
+    environment:
+      MONGO_URI: mongodb://mdb:27017
+      MONGO_DB: sanabase
+      JWT_SECRET: sanabase-super-secret-key
+      REQUIRE_AUTH: "false"
+    ports:
+      - "8000:8000"
+    networks:
+      - sanabase-net
+
+  sanabase-graphql:
+    build:
+      context: ./graphql-api
+      dockerfile: Dockerfile
+    image: sanabase-graphql:latest
+    container_name: sanabase-graphql
+    restart: unless-stopped
+    depends_on:
+      mdb:
+        condition: service_healthy
+    environment:
+      MONGO_URI: mongodb://mdb:27017
+      MONGO_DB: sanabase
+      JWT_SECRET: sanabase-super-secret-key
+      REQUIRE_AUTH: "false"
+    ports:
+      - "8001:8001"
+    networks:
+      - sanabase-net
+
+volumes:
+  sanabase_mongo_data:
+    name: sanabase_mongo_data
+
+networks:
+  sanabase-net:
+    name: sanabase-net
+    driver: bridge

@@ -1,0 +1,1482 @@
+{
+  "info": {
+    "_postman_id": "a7f14b9e-2d13-4b88-9b34-sanabase2026",
+    "name": "Sanabase - CRUD REST y GraphQL (Python + MongoDB)",
+    "description": "Coleccion oficial de pruebas en Postman para el proyecto Sanabase (Sistema web para la gestion de un consultorio medico).\n\nIncluye el CRUD completo tanto en REST (puerto 8000) como en GraphQL (puerto 8001) conectados al mismo contenedor persistente de MongoDB.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "rest_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "graphql_url",
+      "value": "http://localhost:8001/graphql"
+    },
+    {
+      "key": "admin_id",
+      "value": "65f000000000000000000001"
+    },
+    {
+      "key": "recepcion_id",
+      "value": "65f000000000000000000002"
+    },
+    {
+      "key": "seeded_patient_id",
+      "value": "65f000000000000000000011"
+    },
+    {
+      "key": "seeded_shift_id",
+      "value": "65f000000000000000000041"
+    },
+    {
+      "key": "patient_id",
+      "value": ""
+    },
+    {
+      "key": "appointment_id",
+      "value": ""
+    },
+    {
+      "key": "consultation_id",
+      "value": ""
+    },
+    {
+      "key": "shift_id",
+      "value": ""
+    },
+    {
+      "key": "payment_id",
+      "value": ""
+    },
+    {
+      "key": "user_id",
+      "value": ""
+    },
+    {
+      "key": "gql_patient_id",
+      "value": ""
+    },
+    {
+      "key": "gql_appointment_id",
+      "value": ""
+    },
+    {
+      "key": "gql_consultation_id",
+      "value": ""
+    },
+    {
+      "key": "gql_shift_id",
+      "value": ""
+    },
+    {
+      "key": "gql_payment_id",
+      "value": ""
+    },
+    {
+      "key": "gql_user_id",
+      "value": ""
+    },
+    {
+      "key": "auth_token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - REST API",
+      "item": [
+        {
+          "name": "Sistema y Autenticacion",
+          "item": [
+            {
+              "name": "Health Check REST",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/health",
+                "description": ""
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Servicio OK', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login (admin)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/auth/login",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"usuario\": \"admin\",\n  \"password\": \"Admin123!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Login exitoso', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "if (json.access_token) pm.collectionVariables.set('auth_token', json.access_token);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Validar sesion actual",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/auth/me",
+                "description": ""
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pacientes (CRUD)",
+          "item": [
+            {
+              "name": "1. Crear paciente",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/patients",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre_completo\": \"Ana Sofia Morales Delgado\",\n  \"fecha_nacimiento\": \"1996-08-22\",\n  \"genero\": \"femenino\",\n  \"tipo_sangre\": \"B+\",\n  \"telefono\": \"3311223344\",\n  \"correo\": \"ana.morales@ejemplo.com\",\n  \"direccion\": \"Av. Patria 900, Zapopan, Jal.\",\n  \"alergias\": \"Polen\",\n  \"historial_medico\": \"Asma leve en la infancia.\",\n  \"motivo_consulta\": \"Revision general\",\n  \"notas\": \"Paciente nuevo desde Postman REST\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Paciente creado (201)', () => pm.response.to.have.status(201));",
+                      "const data = pm.response.json();",
+                      "pm.collectionVariables.set('patient_id', data.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2. Listar pacientes",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/patients",
+                "description": ""
+              }
+            },
+            {
+              "name": "3. Buscar paciente (?q=Ana)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/patients?q=Ana",
+                "description": ""
+              }
+            },
+            {
+              "name": "4. Obtener paciente por ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/patients/{{patient_id}}",
+                "description": ""
+              }
+            },
+            {
+              "name": "5. Actualizar paciente",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/patients/{{patient_id}}",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"telefono\": \"3355667788\",\n  \"notas\": \"Telefono actualizado desde REST\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "6. Eliminar paciente",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/patients/{{patient_id}}",
+                "description": ""
+              }
+            }
+          ]
+        },
+        {
+          "name": "Citas (CRUD)",
+          "item": [
+            {
+              "name": "1. Crear cita",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/appointments",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": \"{{seeded_patient_id}}\",\n  \"user_id\": \"{{recepcion_id}}\",\n  \"fecha\": \"2026-12-10\",\n  \"hora\": \"11:30\",\n  \"motivo\": \"Revision de laboratorio\",\n  \"estado\": \"agendada\",\n  \"notas\": \"Traer resultados impresos\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Cita creada (201)', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('appointment_id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2. Listar citas",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/appointments",
+                "description": ""
+              }
+            },
+            {
+              "name": "3. Agenda del dia",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/appointments/today",
+                "description": ""
+              }
+            },
+            {
+              "name": "4. Obtener cita por ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/appointments/{{appointment_id}}",
+                "description": ""
+              }
+            },
+            {
+              "name": "5. Actualizar estado de cita",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/appointments/{{appointment_id}}",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"estado\": \"confirmada\",\n  \"notas\": \"Confirmada por WhatsApp\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "6. Eliminar cita",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/appointments/{{appointment_id}}",
+                "description": ""
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultas (CRUD)",
+          "item": [
+            {
+              "name": "1. Registrar consulta",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/consultations",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": \"{{seeded_patient_id}}\",\n  \"doctor_id\": \"{{admin_id}}\",\n  \"motivo\": \"Dolor de cabeza frecuente\",\n  \"diagnostico\": \"Cefalea tensional leve\",\n  \"tratamiento\": \"Paracetamol 500mg cada 8h por 3 dias y reposo\",\n  \"observaciones\": \"Revisar evolucion en 1 semana\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Consulta creada (201)', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('consultation_id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2. Listar consultas",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/consultations",
+                "description": ""
+              }
+            },
+            {
+              "name": "3. Obtener consulta por ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/consultations/{{consultation_id}}",
+                "description": ""
+              }
+            },
+            {
+              "name": "4. Actualizar consulta",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/consultations/{{consultation_id}}",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"observaciones\": \"Se recomendo hidratacion constante\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "5. Eliminar consulta",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/consultations/{{consultation_id}}",
+                "description": ""
+              }
+            }
+          ]
+        },
+        {
+          "name": "Turnos (CRUD)",
+          "item": [
+            {
+              "name": "1. Listar turnos",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/shifts",
+                "description": ""
+              }
+            },
+            {
+              "name": "2. Consultar turno activo (recepcion)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/shifts/active/{{recepcion_id}}",
+                "description": ""
+              }
+            },
+            {
+              "name": "3. Abrir turno (admin)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/shifts",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"user_id\": \"{{admin_id}}\",\n  \"notas\": \"Turno vespertino de prueba\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Turno abierto (201)', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('shift_id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "4. Actualizar notas del turno",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/shifts/{{shift_id}}",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notas\": \"Turno vespertino en curso sin incidencias\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "5. Cerrar turno",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/shifts/{{shift_id}}/close",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notas\": \"Cierre de caja validado\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "6. Eliminar turno",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/shifts/{{shift_id}}",
+                "description": ""
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagos (CRUD)",
+          "item": [
+            {
+              "name": "1. Registrar pago (usa turno activo)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/payments",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": \"{{seeded_patient_id}}\",\n  \"user_id\": \"{{recepcion_id}}\",\n  \"monto\": 750.0,\n  \"concepto\": \"Consulta de seguimiento\",\n  \"metodo_pago\": \"tarjeta\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Pago creado (201)', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('payment_id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2. Listar pagos",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/payments",
+                "description": ""
+              }
+            },
+            {
+              "name": "3. Obtener pago por ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/payments/{{payment_id}}",
+                "description": ""
+              }
+            },
+            {
+              "name": "4. Actualizar pago",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/payments/{{payment_id}}",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"monto\": 800.0,\n  \"metodo_pago\": \"transferencia\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "5. Eliminar pago",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/payments/{{payment_id}}",
+                "description": ""
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuarios (CRUD)",
+          "item": [
+            {
+              "name": "1. Crear usuario",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/users",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Dra. Laura Mendez\",\n  \"usuario\": \"laura.mendez\",\n  \"password\": \"Password123!\",\n  \"rol\": \"medico\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Usuario creado (201)', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('user_id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2. Listar usuarios",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/users",
+                "description": ""
+              }
+            },
+            {
+              "name": "3. Obtener usuario por ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/users/{{user_id}}",
+                "description": ""
+              }
+            },
+            {
+              "name": "4. Actualizar usuario",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/users/{{user_id}}",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Dra. Laura Mendez Ruiz\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "5. Desactivar usuario",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/users/{{user_id}}/deactivate",
+                "description": ""
+              }
+            },
+            {
+              "name": "6. Eliminar usuario",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/users/{{user_id}}",
+                "description": ""
+              }
+            }
+          ]
+        },
+        {
+          "name": "Analisis y Estadisticas",
+          "item": [
+            {
+              "name": "Estadisticas del mes",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/analytics?periodo=mes",
+                "description": ""
+              }
+            },
+            {
+              "name": "Estadisticas del dia",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{rest_url}}/api/analytics?periodo=dia",
+                "description": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - GraphQL API",
+      "item": [
+        {
+          "name": "Pacientes (CRUD GraphQL)",
+          "item": [
+            {
+              "name": "1. Mutation createPatient",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreatePatient($input: PatientCreateInput!) {\n  createPatient(input: $input) {\n    id\n    nombreCompleto\n    tipoSangre\n    telefono\n    correo\n    alergias\n    fechaRegistro\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"nombreCompleto\": \"Luis Fernando Torres Vega\",\n    \"fechaNacimiento\": \"1990-03-19\",\n    \"genero\": \"masculino\",\n    \"tipoSangre\": \"O-\",\n    \"telefono\": \"3344556677\",\n    \"correo\": \"luis.torres@ejemplo.com\",\n    \"direccion\": \"Av. Vallarta 3200, Guadalajara, Jal.\",\n    \"alergias\": \"Mariscos\",\n    \"historialMedico\": \"Sin enfermedades cronicas.\",\n    \"motivoConsulta\": \"Certificado medico\",\n    \"notas\": \"Creado desde Postman GraphQL\"\n  }\n}"
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Sin errores GraphQL', () => pm.expect(json.errors).to.be.undefined);",
+                      "pm.collectionVariables.set('gql_patient_id', json.data.createPatient.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2. Query patients",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ListPatients($search: String) {\n  patients(search: $search) {\n    id\n    nombreCompleto\n    telefono\n    correo\n    tipoSangre\n    alergias\n  }\n}",
+                    "variables": "{\n  \"search\": null\n}"
+                  }
+                }
+              }
+            },
+            {
+              "name": "3. Query patient por ID",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetPatient($id: String!) {\n  patient(id: $id) {\n    id\n    nombreCompleto\n    fechaNacimiento\n    telefono\n    correo\n    historialMedico\n    notas\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{gql_patient_id}}\"\n}"
+                  }
+                }
+              }
+            },
+            {
+              "name": "4. Mutation updatePatient",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation UpdatePatient($id: String!, $input: PatientUpdateInput!) {\n  updatePatient(id: $id, input: $input) {\n    id\n    nombreCompleto\n    telefono\n    notas\n    updatedAt\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{gql_patient_id}}\",\n  \"input\": {\n    \"telefono\": \"3399887766\",\n    \"notas\": \"Actualizado desde Postman GraphQL\"\n  }\n}"
+                  }
+                }
+              }
+            },
+            {
+              "name": "5. Mutation deletePatient",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation DeletePatient($id: String!) {\n  deletePatient(id: $id) {\n    deleted\n    id\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{gql_patient_id}}\"\n}"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Citas (CRUD GraphQL)",
+          "item": [
+            {
+              "name": "1. Mutation createAppointment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateAppointment($input: AppointmentCreateInput!) {\n  createAppointment(input: $input) {\n    id\n    fecha\n    hora\n    motivo\n    estado\n    patient {\n      id\n      nombreCompleto\n    }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"patientId\": \"{{seeded_patient_id}}\",\n    \"userId\": \"{{recepcion_id}}\",\n    \"fecha\": \"2026-12-11\",\n    \"hora\": \"12:00\",\n    \"motivo\": \"Revision cardiologica\",\n    \"estado\": \"agendada\",\n    \"notas\": \"Creada via GraphQL\"\n  }\n}"
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.test('Cita creada', () => pm.expect(json.errors).to.be.undefined);",
+                      "pm.collectionVariables.set('gql_appointment_id', json.data.createAppointment.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2. Query appointments (con paciente anidado)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ListAppointments {\n  appointments {\n    id\n    fecha\n    hora\n    motivo\n    estado\n    patient {\n      id\n      nombreCompleto\n      telefono\n    }\n  }\n}",
+                    "variables": ""
+                  }
+                }
+              }
+            },
+            {
+              "name": "3. Mutation updateAppointment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation UpdateAppointment($id: String!, $input: AppointmentUpdateInput!) {\n  updateAppointment(id: $id, input: $input) {\n    id\n    estado\n    notas\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{gql_appointment_id}}\",\n  \"input\": {\n    \"estado\": \"confirmada\",\n    \"notas\": \"Confirmada por GraphQL\"\n  }\n}"
+                  }
+                }
+              }
+            },
+            {
+              "name": "4. Mutation deleteAppointment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation DeleteAppointment($id: String!) {\n  deleteAppointment(id: $id) {\n    deleted\n    id\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{gql_appointment_id}}\"\n}"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultas (CRUD GraphQL)",
+          "item": [
+            {
+              "name": "1. Mutation createConsultation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateConsultation($input: ConsultationCreateInput!) {\n  createConsultation(input: $input) {\n    id\n    motivo\n    diagnostico\n    tratamiento\n    patient {\n      id\n      nombreCompleto\n    }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"patientId\": \"{{seeded_patient_id}}\",\n    \"doctorId\": \"{{admin_id}}\",\n    \"motivo\": \"Control de rutina\",\n    \"diagnostico\": \"Paciente estable\",\n    \"tratamiento\": \"Continuar dieta balanceada\",\n    \"observaciones\": \"Registrada desde GraphQL\"\n  }\n}"
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.test('Consulta creada', () => pm.expect(json.errors).to.be.undefined);",
+                      "pm.collectionVariables.set('gql_consultation_id', json.data.createConsultation.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2. Query consultations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ListConsultations {\n  consultations {\n    id\n    fecha\n    motivo\n    diagnostico\n    tratamiento\n    patient {\n      nombreCompleto\n    }\n  }\n}",
+                    "variables": ""
+                  }
+                }
+              }
+            },
+            {
+              "name": "3. Mutation updateConsultation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation UpdateConsultation($id: String!, $input: ConsultationUpdateInput!) {\n  updateConsultation(id: $id, input: $input) {\n    id\n    diagnostico\n    observaciones\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{gql_consultation_id}}\",\n  \"input\": {\n    \"observaciones\": \"Observaciones actualizadas por GraphQL\"\n  }\n}"
+                  }
+                }
+              }
+            },
+            {
+              "name": "4. Mutation deleteConsultation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation DeleteConsultation($id: String!) {\n  deleteConsultation(id: $id) {\n    deleted\n    id\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{gql_consultation_id}}\"\n}"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Turnos y Pagos (CRUD GraphQL)",
+          "item": [
+            {
+              "name": "1. Query shifts",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ListShifts {\n  shifts {\n    id\n    userId\n    estado\n    horaInicio\n    cantidadCobros\n    totalEfectivo\n    totalTarjeta\n    totalTransferencia\n    totalIngresos\n  }\n}",
+                    "variables": ""
+                  }
+                }
+              }
+            },
+            {
+              "name": "2. Mutation createPayment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreatePayment($input: PaymentCreateInput!) {\n  createPayment(input: $input) {\n    id\n    monto\n    concepto\n    metodoPago\n    shiftId\n    patient {\n      nombreCompleto\n    }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"patientId\": \"{{seeded_patient_id}}\",\n    \"userId\": \"{{recepcion_id}}\",\n    \"monto\": 550.0,\n    \"concepto\": \"Curacion y revision\",\n    \"metodoPago\": \"efectivo\"\n  }\n}"
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.test('Pago creado', () => pm.expect(json.errors).to.be.undefined);",
+                      "pm.collectionVariables.set('gql_payment_id', json.data.createPayment.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "3. Query payments",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ListPayments {\n  payments {\n    id\n    monto\n    concepto\n    metodoPago\n    fecha\n    patient {\n      nombreCompleto\n    }\n  }\n}",
+                    "variables": ""
+                  }
+                }
+              }
+            },
+            {
+              "name": "4. Mutation updatePayment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation UpdatePayment($id: String!, $input: PaymentUpdateInput!) {\n  updatePayment(id: $id, input: $input) {\n    id\n    monto\n    metodoPago\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{gql_payment_id}}\",\n  \"input\": {\n    \"monto\": 600.0,\n    \"metodoPago\": \"tarjeta\"\n  }\n}"
+                  }
+                }
+              }
+            },
+            {
+              "name": "5. Mutation deletePayment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation DeletePayment($id: String!) {\n  deletePayment(id: $id) {\n    deleted\n    id\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{gql_payment_id}}\"\n}"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuarios y Analisis (GraphQL)",
+          "item": [
+            {
+              "name": "1. Mutation createUser",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CreateUser($input: UserCreateInput!) {\n  createUser(input: $input) {\n    id\n    nombre\n    usuario\n    rol\n    activo\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"nombre\": \"Dr. Roberto Navarro\",\n    \"usuario\": \"roberto.navarro\",\n    \"password\": \"Password123!\",\n    \"rol\": \"medico\"\n  }\n}"
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.test('Usuario creado', () => pm.expect(json.errors).to.be.undefined);",
+                      "pm.collectionVariables.set('gql_user_id', json.data.createUser.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2. Query users",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ListUsers {\n  users {\n    id\n    nombre\n    usuario\n    rol\n    activo\n  }\n}",
+                    "variables": ""
+                  }
+                }
+              }
+            },
+            {
+              "name": "3. Mutation updateUser",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation UpdateUser($id: String!, $input: UserUpdateInput!) {\n  updateUser(id: $id, input: $input) {\n    id\n    nombre\n    rol\n    activo\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{gql_user_id}}\",\n  \"input\": {\n    \"nombre\": \"Dr. Roberto Navarro Lopez\"\n  }\n}"
+                  }
+                }
+              }
+            },
+            {
+              "name": "4. Mutation deleteUser",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation DeleteUser($id: String!) {\n  deleteUser(id: $id) {\n    deleted\n    id\n  }\n}",
+                    "variables": "{\n  \"id\": \"{{gql_user_id}}\"\n}"
+                  }
+                }
+              }
+            },
+            {
+              "name": "5. Query analytics",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{graphql_url}}",
+                "description": "",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query Analytics($periodo: String!) {\n  analytics(periodo: $periodo) {\n    periodo\n    ingresosTotales\n    cantidadPagos\n    ingresosPorMetodo {\n      efectivo\n      tarjeta\n      transferencia\n    }\n    consultasRealizadas\n    totalPacientes\n    nuevosPacientes\n    cantidadCitas\n    citasPorEstado {\n      agendada\n      confirmada\n      atendida\n      cancelada\n      noAsistio\n    }\n  }\n}",
+                    "variables": "{\n  \"periodo\": \"mes\"\n}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
